@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cursor Free Trial — Решение ошибки</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+  :root {
+    --bg: #0b1528;
+    --surface: rgba(255, 255, 255, 0.03);
+    --surface-hover: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.2);
+    --text: #ffffff;
+    --text-muted: #8fa0c0;
+    --text-dim: #cbd5e1;
+    --accent: #3b82f6;
+    --accent-glow: rgba(59, 130, 246, 0.15);
+    --accent-light: #60a5fa;
+    --green: #10b981;
+    --green-glow: rgba(16, 185, 129, 0.15);
+    --amber: #f59e0b;
+    --amber-glow: rgba(245, 158, 11, 0.15);
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Onest', sans-serif;
+  }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.65;
+  }
+
+  #bgCanvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .page {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 60px 24px 80px;
+  }
+
+  .header {
+    text-align: center;
+    margin-bottom: 56px;
+    animation: fadeUp 0.8s ease both;
+  }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: rgba(59, 130, 246, 0.12);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    color: #93c5fd;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 5px 14px;
+    border-radius: 99px;
+    margin-bottom: 22px;
+  }
+
+  .badge svg { width: 13px; height: 13px; flex-shrink: 0; }
+
+  h1 {
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1.15;
+    letter-spacing: -0.03em;
+    background: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, var(--accent-light) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    margin-bottom: 20px;
+  }
+
+  .error-pill {
+    display: inline-block;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(59, 130, 246, 0.25);
+    font-family: var(--mono);
+    font-size: 13px;
+    color: #93c5fd;
+    padding: 10px 20px;
+    border-radius: 10px;
+    backdrop-filter: blur(12px);
+    line-height: 1.4;
+  }
+
+  .mode-switch-wrap {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 48px;
+    animation: fadeUp 0.9s 0.1s ease both;
+  }
+
+  .mode-switch {
+    display: flex;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 5px;
+    gap: 4px;
+  }
+
+  .mode-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 11px 22px;
+    border-radius: 10px;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.28s cubic-bezier(.4,0,.2,1);
+  }
+
+  .mode-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .mode-btn.active {
+    background: rgba(59, 130, 246, 0.15);
+    color: var(--text);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.1);
+  }
+
+  .mode-btn:not(.active):hover {
+    background: var(--surface-hover);
+    color: var(--text-dim);
+  }
+
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 40px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(20px);
+    animation: fadeUp 1s 0.15s ease both;
+  }
+
+  .section-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title svg { width: 20px; height: 20px; color: var(--accent-light); flex-shrink: 0; }
+
+  .os-tabs {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+  }
+
+  .tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 20px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--sans);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .tab-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+
+  .tab-btn.active {
+    background: rgba(255,255,255,0.07);
+    border-color: var(--border-strong);
+    color: #fff;
+  }
+
+  .tab-btn:not(.active):hover {
+    background: var(--surface-hover);
+    color: var(--text-dim);
+  }
+
+  .os-content { display: none; }
+  .os-content.active { display: block; }
+
+  .steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
+
+  .step-detailed {
+    background: rgba(255,255,255,0.01);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+    transition: border-color 0.2s;
+  }
+
+  .step-detailed:hover { border-color: var(--border-strong); }
+
+  .step-num {
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    background: var(--accent-glow);
+    border: 1px solid rgba(59, 130, 246, 0.3);
+    color: var(--accent-light);
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .step-body { flex: 1; }
+  .step-title-text { font-weight: 700; color: #fff; font-size: 14px; margin-bottom: 4px; }
+  .step-desc { font-size: 13.5px; color: var(--text-dim); line-height: 1.6; }
+
+  .step-classic {
+    background: rgba(255,255,255,0.01);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 10px 10px 0;
+    padding: 12px 16px;
+    font-size: 14px;
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .step-classic strong { color: var(--text); }
+
+  .step-classic-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    background: rgba(59, 130, 246, 0.15);
+    color: var(--accent-light);
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+
+  .cmd-box {
+    position: relative;
+    margin: 16px 0;
+  }
+
+  .cmd-text {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    padding: 16px 56px 16px 18px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: #93c5fd;
+    line-height: 1.7;
+    word-break: break-all;
+  }
+
+  .copy-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: 34px;
+    height: 34px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border-strong);
+    border-radius: 8px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    color: var(--text-dim);
+  }
+
+  .copy-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
+  .copy-btn.copied { background: var(--green-glow); border-color: var(--green); color: var(--green); }
+  .copy-btn svg { width: 15px; height: 15px; }
+
+  .note {
+    display: flex;
+    gap: 12px;
+    align-items: flex-start;
+    background: var(--accent-glow);
+    border: 1px solid rgba(59, 130, 246, 0.2);
+    border-radius: 12px;
+    padding: 14px 16px;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    margin: 14px 0;
+    line-height: 1.6;
+  }
+
+  .note svg { width: 17px; height: 17px; color: var(--accent-light); flex-shrink: 0; margin-top: 1px; }
+  .note code { font-family: var(--mono); font-size: 12px; background: rgba(0,0,0,0.2); padding: 1px 6px; border-radius: 4px; color: #93c5fd; }
+
+  .note-warn {
+    background: var(--amber-glow);
+    border-color: rgba(245,158,11,0.25);
+  }
+  .note-warn svg { color: var(--amber); }
+
+  .info-section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 36px 40px;
+    margin-bottom: 20px;
+    backdrop-filter: blur(20px);
+    animation: fadeUp 1s 0.25s ease both;
+  }
+
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+    margin: 20px 0;
+  }
+
+  .info-card {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .info-card-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .info-card-label svg { width: 13px; height: 13px; }
+
+  .info-card code {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: #93c5fd;
+    word-break: break-all;
+    line-height: 1.6;
+    display: block;
+  }
+
+  .fields-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 16px;
+  }
+
+  .field-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    font-family: var(--mono);
+    font-size: 12.5px;
+    color: #93c5fd;
+  }
+
+  .field-item svg { width: 14px; height: 14px; color: var(--green); flex-shrink: 0; }
+
+  .explain-block {
+    background: rgba(59, 130, 246, 0.04);
+    border: 1px solid rgba(59, 130, 246, 0.15);
+    border-radius: 14px;
+    padding: 18px 20px;
+    margin: 16px 0;
+    font-size: 13.5px;
+    color: var(--text-dim);
+    line-height: 1.7;
+  }
+
+  .explain-block strong { color: var(--text); }
+
+  footer {
+    text-align: center;
+    padding-top: 36px;
+    color: var(--text-muted);
+    font-size: 13px;
+    animation: fadeUp 1s 0.4s ease both;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .footer-author {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    padding: 8px 18px;
+    font-weight: 600;
+    color: var(--text-dim);
+    font-size: 13px;
+    text-decoration: none;
+    transition: background 0.2s, border-color 0.2s, color 0.2s;
+  }
+
+  .footer-author:hover {
+    background: var(--surface-hover);
+    border-color: var(--border-strong);
+    color: #fff;
+  }
+
+  .footer-author svg { width: 15px; height: 15px; color: var(--accent-light); }
+  .footer-platforms { font-size: 12px; color: var(--text-muted); }
+
+  .detail-only, .classic-only { display: none; }
+  body.mode-detail .detail-only { display: block; }
+  body.mode-classic .classic-only { display: block; }
+
+  .step-row.detail-only, .step-row.classic-only { display: flex; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(22px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .divider { height: 1px; background: var(--border); margin: 28px 0; }
+
+  kbd {
+    display: inline-block;
+    background: rgba(255,255,255,0.08);
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+    padding: 2px 8px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  @media(max-width:640px){
+    .page { padding: 30px 14px 50px; }
+    .header { margin-bottom: 36px; }
+    .section { padding: 24px 16px; border-radius: 16px; }
+    .info-section { padding: 24px 16px; border-radius: 16px; }
+    .info-grid { grid-template-columns: 1fr; gap: 8px; }
+    .step-detailed { flex-direction: column; gap: 12px; padding: 16px; }
+    .step-num { width: 26px; height: 26px; font-size: 12px; }
+    .mode-btn { padding: 9px 16px; font-size: 13px; }
+    .cmd-text { padding: 14px 48px 14px 14px; font-size: 11.5px; }
+    .copy-btn { top: 8px; right: 8px; width: 32px; height: 32px; }
+  }
+</style>
+</head>
+<body class="mode-detail">
+<canvas id="bgCanvas"></canvas>
+
+<div class="page">
+
+  <header class="header">
+    <div class="badge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Ошибка Cursor
+    </div>
+    <h1>Cursor Free Trial<br>— решение ошибки</h1>
+    <div class="error-pill">"Too many free trial accounts are in use on this machine"</div>
+  </header>
+
+  <div class="mode-switch-wrap">
+    <div class="mode-switch">
+      <button class="mode-btn active" id="btnDetail" onclick="setMode('detail')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
+        Подробная
+      </button>
+      <button class="mode-btn" id="btnClassic" onclick="setMode('classic')">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        Классическая
+      </button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      Выберите операционную систему
+    </div>
+
+    <div class="os-tabs">
+      <button class="tab-btn active" id="tab-win" onclick="showOS('windows')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/></svg>
+        Windows
+      </button>
+      <button class="tab-btn" id="tab-mac" onclick="showOS('macos')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+        macOS
+      </button>
+      <button class="tab-btn" id="tab-lin" onclick="showOS('linux')">
+        <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12.504 0c-.155 0-.315.008-.48.021-4.226.333-3.105 4.807-3.17 6.298-.076 1.092-.3 1.953-1.05 3.02-.885 1.051-2.127 2.75-2.716 4.521-.278.832-.41 1.684-.287 2.489a.424.424 0 00-.11.135c-.26.268-.45.6-.663.839-.199.199-.485.267-.797.4-.313.136-.658.269-.864.68-.09.189-.136.394-.132.602 0 .199.027.4.055.536.058.399.116.728.04.97-.249.68-.28 1.145-.106 1.484.174.334.535.47.94.601.81.2 1.91.135 2.774.6.926.466 1.866.67 2.616.47.526-.116.97-.464 1.208-.946.587-.003 1.23-.269 2.26-.334.405-.01.82.05 1.245.145.45.100.973.38 1.51.2.386-.13.782-.64.990-1.051.402-.08.787-.192 1.133-.354.34-.156.599-.428.785-.75.55-.973.5-2.997-.paperclip 3.539-1.806-.924-.548-2.127-1.307-2.554-2.405-.119-.296-.198-.62-.249-.97-.09-.609.042-1.275.333-1.875-.44-.065-.86-.145-1.1-.285-.74-.446-.7-1.144-.634-1.73.04-.44.147-.924.036-1.357-.113-.43-.43-.754-.827-.905-.124-.047-.252-.072-.385-.077-.327 0-.699.134-.948.329-.249.194-.386.437-.388.686-.003.25.13.499.37.67.237.172.55.274.928.352.378.078.821.15 1.214.345.392.195.735.552.798 1.17.028.294-.022.634-.19.979-.168.345-.46.676-.9.936-.444.258-1.014.398-1.71.398-.365 0-.756-.046-1.145-.148-.388-.102-.779-.27-1.136-.519.036.188.087.374.16.549.476 1.126 2.053 1.798 4.038 1.614.99-.092 2.013-.462 2.862-1.055.847-.59 1.506-1.4 1.634-2.254.2-1.29-.24-2.545-.865-3.455-.624-.91-1.406-1.525-2.214-1.894-.81-.368-1.644-.503-2.3-.435-.655.068-1.08.334-1.226.642-.133.29-.065.68.297 1.073.362.392.995.778 1.674 1.007.68.229 1.37.3 1.902.195-.056.108-.112.219-.162.327-.267.587-.415 1.2-.403 1.8.013.598.168 1.195.462 1.758.58 1.1 1.67 2.028 2.95 2.696 1.28.667 2.784 1.11 4.244 1.172.72.03 1.44-.021 2.1-.175.66-.155 1.26-.414 1.745-.79.484-.376.852-.87 1.073-1.501.22-.63.29-1.38.2-2.224-.09-.846-.335-1.804-.754-2.879-.42-1.075-1.02-2.27-1.848-3.537-.455-.693-.976-1.404-1.522-2.073-.547-.67-1.12-1.296-1.7-1.822-.578-.525-1.162-.94-1.726-1.185-.563-.245-1.1-.32-1.57-.197-.472.123-.875.42-1.148.83a3.64 3.64 0 0 0-.524 1.58c-.076.614-.033 1.3.128 2.023.16.72.424 1.488.762 2.258.34.77.745 1.542 1.2 2.266.457.725.96 1.403 1.497 2.015.536.611 1.104 1.155 1.688 1.616.585.46 1.183.834 1.78 1.103.596.27 1.19.435 1.763.504.574.07 1.126.046 1.64-.055.514-.1.99-.282 1.416-.53a5.068 5.068 0 0 0 1.073-.875c.3-.333.533-.705.69-1.1.156-.394.234-.81.23-1.22a3.67 3.67 0 0 0-.257-1.347 4.1 4.1 0 0 0-.715-1.17c-.312-.348-.695-.633-1.12-.82-.425-.19-.893-.28-1.357-.245.063-.133.12-.268.174-.402.42-1.073.617-2.22.556-3.366-.062-1.146-.375-2.294-1.003-3.282-.629-.988-1.573-1.81-2.784-2.33C15.64.15 14.137-.045 12.504 0z"/></svg>
+        Linux
+      </button>
+    </div>
+
+    <div id="os-windows" class="os-content active">
+      <div class="detail-only">
+        <div class="steps">
+          <div class="step-detailed">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title-text">Откройте PowerShell от имени Администратора</div>
+              <div class="step-desc">Нажмите <kbd>Win</kbd> + <kbd>X</kbd> на клавиатуре. В появившемся меню выберите <strong>"Windows PowerShell (Администратор)"</strong> или <strong>"Терминал (Администратор)"</strong>. Появится окно терминала.</div>
+            </div>
+          </div>
+          <div class="step-detailed">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title-text">Скопируйте команду ниже</div>
+              <div class="step-desc">Нажмите кнопку <strong>копировать</strong> справа от команды — весь текст скопируется автоматически.</div>
+            </div>
+          </div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd-text" id="cmd-win">irm https://raw.githubusercontent.com/yuaotian/go-cursor-help/refs/heads/master/scripts/run/cursor_win_id_modifier.ps1 | iex</div>
+          <button class="copy-btn" onclick="copyCmd('cmd-win',this)" title="Скопировать">
+            <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+        <div class="steps">
+          <div class="step-detailed">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title-text">Вставьте и выполните команду</div>
+              <div class="step-desc">Щёлкните в окне PowerShell и нажмите <kbd>Ctrl</kbd> + <kbd>V</kbd> для вставки, затем <kbd>Enter</kbd>. Если появится запрос прав администратора (UAC), нажмите <strong>"Да"</strong>.</div>
+            </div>
+          </div>
+          <div class="step-detailed">
+            <div class="step-num">4</div>
+            <div class="step-body">
+              <div class="step-title-text">Перезапустите Cursor</div>
+              <div class="step-desc">Полностью закройте Cursor и откройте снова. Ошибка исчезнет.</div>
+            </div>
+          </div>
+        </div>
+        <div class="note">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+          <span>Скрипт автоматически определит конфигурацию вашей системы и запросит права через UAC. Это безопасно.</span>
+        </div>
+      </div>
+
+      <div class="classic-only">
+        <div class="steps">
+          <div class="step-classic"><span class="step-classic-num">1</span> Откройте <strong>PowerShell от имени Администратора</strong> (<kbd>Win</kbd>+<kbd>X</kbd>)</div>
+          <div class="step-classic"><span class="step-classic-num">2</span> Скопируйте и выполните команду:</div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd-text" id="cmd-win-c">irm https://raw.githubusercontent.com/yuaotian/go-cursor-help/refs/heads/master/scripts/run/cursor_win_id_modifier.ps1 | iex</div>
+          <button class="copy-btn" onclick="copyCmd('cmd-win-c',this)">
+            <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+        <div class="step-classic" style="margin-top:12px"><span class="step-classic-num">3</span> Перезапустите Cursor</div>
+      </div>
+    </div>
+
+    <div id="os-macos" class="os-content">
+      <div class="detail-only">
+        <div class="steps">
+          <div class="step-detailed">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title-text">Откройте Терминал</div>
+              <div class="step-desc">Нажмите <kbd>Cmd</kbd> + <kbd>Пробел</kbd>, введите <strong>Terminal</strong> и нажмите <kbd>Enter</kbd>.</div>
+            </div>
+          </div>
+          <div class="step-detailed">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title-text">Скопируйте и выполните команду</div>
+              <div class="step-desc">Вставьте в терминал (<kbd>Cmd</kbd>+<kbd>V</kbd>) и нажмите <kbd>Enter</kbd>. Система попросит ввести <strong>пароль администратора</strong>. При вводе символы не отображаются — это нормально.</div>
+            </div>
+          </div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd-text" id="cmd-mac">curl -fsSL https://raw.githubusercontent.com/yuaotian/go-cursor-help/refs/heads/master/scripts/run/cursor_mac_id_modifier.sh -o ./cursor_mac_id_modifier.sh && sudo bash ./cursor_mac_id_modifier.sh && rm ./cursor_mac_id_modifier.sh</div>
+          <button class="copy-btn" onclick="copyCmd('cmd-mac',this)">
+            <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+        <div class="steps">
+          <div class="step-detailed">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title-text">Перезапустите Cursor</div>
+              <div class="step-desc">После завершения скрипта полностью закройте Cursor (<kbd>Cmd</kbd>+<kbd>Q</kbd>) и откройте заново.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="classic-only">
+        <div class="steps">
+          <div class="step-classic"><span class="step-classic-num">1</span> Откройте <strong>Терминал</strong> (<kbd>Cmd</kbd>+<kbd>Пробел</kbd> → Terminal)</div>
+          <div class="step-classic"><span class="step-classic-num">2</span> Выполните команду:</div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd-text" id="cmd-mac-c">curl -fsSL https://raw.githubusercontent.com/yuaotian/go-cursor-help/refs/heads/master/scripts/run/cursor_mac_id_modifier.sh -o ./cursor_mac_id_modifier.sh && sudo bash ./cursor_mac_id_modifier.sh && rm ./cursor_mac_id_modifier.sh</div>
+          <button class="copy-btn" onclick="copyCmd('cmd-mac-c',this)">
+            <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+        <div class="step-classic" style="margin-top:12px"><span class="step-classic-num">3</span> Перезапустите Cursor</div>
+      </div>
+    </div>
+
+    <div id="os-linux" class="os-content">
+      <div class="detail-only">
+        <div class="steps">
+          <div class="step-detailed">
+            <div class="step-num">1</div>
+            <div class="step-body">
+              <div class="step-title-text">Откройте Терминал</div>
+              <div class="step-desc">Используйте <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>T</kbd>.</div>
+            </div>
+          </div>
+          <div class="step-detailed">
+            <div class="step-num">2</div>
+            <div class="step-body">
+              <div class="step-title-text">Выполните команду</div>
+              <div class="step-desc">Вставьте скопированную команду в терминал и нажмите <kbd>Enter</kbd>. Потребуется ввести sudo пароль.</div>
+            </div>
+          </div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd-text" id="cmd-lin">curl -fsSL https://raw.githubusercontent.com/yuaotian/go-cursor-help/refs/heads/master/scripts/run/cursor_linux_id_modifier.sh | sudo bash</div>
+          <button class="copy-btn" onclick="copyCmd('cmd-lin',this)">
+            <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+        <div class="steps">
+          <div class="step-detailed">
+            <div class="step-num">3</div>
+            <div class="step-body">
+              <div class="step-title-text">Перезапустите Cursor</div>
+              <div class="step-desc">Закройте и откройте Cursor снова.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="classic-only">
+        <div class="steps">
+          <div class="step-classic"><span class="step-classic-num">1</span> Откройте терминал</div>
+          <div class="step-classic"><span class="step-classic-num">2</span> Выполните команду:</div>
+        </div>
+        <div class="cmd-box">
+          <div class="cmd-text" id="cmd-lin-c">curl -fsSL https://raw.githubusercontent.com/yuaotian/go-cursor-help/refs/heads/master/scripts/run/cursor_linux_id_modifier.sh | sudo bash</div>
+          <button class="copy-btn" onclick="copyCmd('cmd-lin-c',this)">
+            <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+            <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" style="display:none"><polyline points="20 6 9 17 4 12"/></svg>
+          </button>
+        </div>
+        <div class="step-classic" style="margin-top:12px"><span class="step-classic-num">3</span> Перезапустите Cursor</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="info-section">
+    <div class="section-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+      Что делает этот инструмент?
+    </div>
+
+    <div class="detail-only">
+      <p style="color:var(--text-dim);font-size:14px;margin-bottom:16px;line-height:1.7">
+        Программа безопасно изменяет файл конфигурации Cursor — <code style="font-family:var(--mono);font-size:12px;background:rgba(0,0,0,0.2);padding:2px 7px;border-radius:5px;color:#93c5fd">storage.json</code> — который хранится локально на вашем компьютере. В этом файле записаны уникальные идентификаторы устройства, по которым платформа определяет использование лимитов.
+      </p>
+    </div>
+
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-card-label">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M0 3.449L9.75 2.1v9.451H0m10.949-9.602L24 0v11.4H10.949M0 12.6h9.75v9.451L0 20.699M10.949 12.6H24V24l-12.9-1.801"/></svg>
+          Windows
+        </div>
+        <code>%APPDATA%\Cursor\User\globalStorage\storage.json</code>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M18.71 19.5c-.83 1.24-1.71 2.45-3.05 2.47-1.34.03-1.77-.79-3.29-.79-1.53 0-2 .77-3.27.82-1.31.05-2.3-1.32-3.14-2.53C4.25 17 2.94 12.45 4.7 9.39c.87-1.52 2.43-2.48 4.12-2.51 1.28-.02 2.5.87 3.29.87.78 0 2.26-1.07 3.81-.91.65.03 2.47.26 3.64 1.98-.09.06-2.17 1.28-2.15 3.81.03 3.02 2.65 4.03 2.68 4.04-.03.07-.42 1.44-1.38 2.83M13 3.5c.73-.83 1.94-1.46 2.94-1.5.13 1.17-.34 2.35-1.04 3.19-.69.85-1.83 1.51-2.95 1.42-.15-1.15.41-2.35 1.05-3.11z"/></svg>
+          macOS
+        </div>
+        <code>~/Library/Application Support/Cursor/User/globalStorage/storage.json</code>
+      </div>
+      <div class="info-card">
+        <div class="info-card-label">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+          Linux
+        </div>
+        <code>~/.config/Cursor/User/globalStorage/storage.json</code>
+      </div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div style="color:var(--text-dim);font-size:13.5px;margin-bottom:14px">Инструмент обновляет значения для следующих параметров конфигурации:</div>
+    <div class="fields-list">
+      <div class="field-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>telemetry.machineId</div>
+      <div class="field-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>telemetry.macMachineId</div>
+      <div class="field-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>telemetry.devDeviceId</div>
+      <div class="field-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>telemetry.sqmId</div>
+    </div>
+  </div>
+
+  <footer>
+    <a href="https://playerok.com/profile/ZevokMe/products" target="_blank" rel="noopener noreferrer" class="footer-author">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      ZevokMe на Playerok
+    </a>
+    <div class="footer-platforms">Маркетплейс Playerok</div>
+  </footer>
+
+</div>
+
+<script>
+function setMode(m) {
+  document.body.className = 'mode-' + m;
+  document.getElementById('btnDetail').classList.toggle('active', m === 'detail');
+  document.getElementById('btnClassic').classList.toggle('active', m === 'classic');
+}
+
+function showOS(os) {
+  document.querySelectorAll('.os-content').forEach(el => el.classList.remove('active'));
+  document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+  document.getElementById('os-' + os).classList.add('active');
+  document.getElementById('tab-' + os.slice(0,3)).classList.add('active');
+}
+
+function copyCmd(id, btn) {
+  const text = document.getElementById(id).textContent.trim();
+  navigator.clipboard.writeText(text).then(() => {
+    const ci = btn.querySelector('.icon-copy');
+    const ck = btn.querySelector('.icon-check');
+    ci.style.display = 'none';
+    ck.style.display = 'block';
+    btn.classList.add('copied');
+    setTimeout(() => {
+      ci.style.display = 'block';
+      ck.style.display = 'none';
+      btn.classList.remove('copied');
+    }, 2000);
+  });
+}
+
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+
+function resize() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+}
+resize();
+window.addEventListener('resize', resize);
+
+const orbs = Array.from({length: 5}, (_, i) => ({
+  x: Math.random() * window.innerWidth,
+  y: Math.random() * window.innerHeight,
+  r: 180 + Math.random() * 220,
+  vx: (Math.random() - 0.5) * 0.3,
+  vy: (Math.random() - 0.5) * 0.3,
+  hue: [210, 215, 220, 225, 230][i],
+  alpha: 0.03 + Math.random() * 0.03,
+}));
+
+const GRID = 60;
+
+function drawGrid() {
+  ctx.strokeStyle = 'rgba(59, 130, 246, 0.03)';
+  ctx.lineWidth = 1;
+  for (let x = 0; x < canvas.width; x += GRID) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, canvas.height); ctx.stroke();
+  }
+  for (let y = 0; y < canvas.height; y += GRID) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(canvas.width, y); ctx.stroke();
+  }
+}
+
+const particles = Array.from({length: 40}, () => ({
+  x: Math.random() * window.innerWidth,
+  y: Math.random() * window.innerHeight,
+  r: 1 + Math.random() * 1.5,
+  vy: -0.15 - Math.random() * 0.25,
+  vx: (Math.random() - 0.5) * 0.1,
+  alpha: 0.1 + Math.random() * 0.2,
+}));
+
+let t = 0;
+function animate() {
+  t++;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawGrid();
+
+  orbs.forEach(o => {
+    o.x += o.vx;
+    o.y += o.vy;
+    if (o.x < -o.r) o.x = canvas.width + o.r;
+    if (o.x > canvas.width + o.r) o.x = -o.r;
+    if (o.y < -o.r) o.y = canvas.height + o.r;
+    if (o.y > canvas.height + o.r) o.y = -o.r;
+
+    const g = ctx.createRadialGradient(o.x, o.y, 0, o.x, o.y, o.r);
+    g.addColorStop(0, `hsla(${o.hue},85%,65%,${o.alpha})`);
+    g.addColorStop(1, `hsla(${o.hue},85%,65%,0)`);
+    ctx.beginPath();
+    ctx.arc(o.x, o.y, o.r, 0, Math.PI * 2);
+    ctx.fillStyle = g;
+    ctx.fill();
+  });
+
+  particles.forEach(p => {
+    p.x += p.vx;
+    p.y += p.vy;
+    if (p.y < -4) { p.y = canvas.height + 4; p.x = Math.random() * canvas.width; }
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(96, 165, 250, ${p.alpha})`;
+    ctx.fill();
+  });
+
+  requestAnimationFrame(animate);
+}
+animate();
+</script>
+</body>
+</html>
